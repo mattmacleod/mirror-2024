@@ -30,7 +30,7 @@ debug_frontend:
 .PHONY: deps
 deps: assets
 	go get
-	go install honnef.co/go/tools/cmd/staticcheck@v0.5.1
+	go install honnef.co/go/tools/cmd/staticcheck@v0.6.1
 
 .PHONY: update
 update:

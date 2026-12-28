@@ -1,0 +1,15 @@
+version: "3"
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+
+    volumes:
+      - ../../:/workspaces:cached
+
+    command: sleep infinity
+    user: root
+    privileged: true
+    network_mode: host

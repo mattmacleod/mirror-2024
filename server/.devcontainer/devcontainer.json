@@ -1,0 +1,42 @@
+{
+	"name": "Mirror server devcontainer",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "app",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	"postCreateCommand": {
+		"installDependencies": "make deps",
+		"fixVolumePermissions": "sudo chown -R $(whoami): ~/.claude /commandhistory"
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/node:1": {
+			"version": "v24"
+		},
+		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+	},
+	"mounts": [
+		"source=claude-code-config-${devcontainerId},target=/root/.claude,type=volume",
+		"source=commandhistory-${devcontainerId},target=/commandhistory,type=volume"
+	],
+	"containerEnv": {
+		"CLAUDE_CONFIG_DIR": "/root/.claude"
+	},
+	"forwardPorts": [
+		5173,
+		8888
+	],
+	"remoteUser": "root",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"golang.go",
+				"42crunch.vscode-openapi",
+				"biomejs.biome",
+				"streetsidesoftware.code-spell-checker",
+				"bradlc.vscode-tailwindcss",
+				"github.vscode-github-actions",
+				"zxh404.vscode-proto3",
+				"plex.vscode-protolint"
+			]
+		}
+	}
+}
