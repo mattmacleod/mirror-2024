@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"log/slog"
+	"os"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -28,27 +30,25 @@ type viteManifestEntry struct {
 // Add root redirect and UI handler
 func (s *Server) addUIHandler() {
 	s.router.GET("", handleUIRedirect)
-	s.router.GET("/ui/*path", handleUI)
+	s.router.GET("/ui/*path", handleUI(getUIConfig()))
 }
 
 func handleUIRedirect(c *gin.Context) {
 	c.Redirect(302, "/ui")
 }
 
-func handleUI(c *gin.Context) {
-	c.HTML(200, "index.tmpl", nil)
+func handleUI(config map[string]interface{}) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.HTML(200, "index.tmpl", config)
+	}
 }
 
-func (s *Server) getUITemplate(scriptTags string) string {
-
-	// Create configuration script
-	configScript := s.getConfigScript()
-
+func getUITemplate(scriptTags string) string {
 	return fmt.Sprintf(`
     <!DOCTYPE html>
     <html>
       <head>
-        <script>%s</script>
+        <script>window.config={{.}}</script>
         %s
         <title>Mirror</title>
 			</head>
@@ -56,21 +56,20 @@ func (s *Server) getUITemplate(scriptTags string) string {
         <div id='AppRoot' class='AppRoot'></div>
       </body>
     </html>
-  `, configScript, scriptTags)
+  `, scriptTags)
 }
 
-func (s *Server) getConfigScript() string {
-	config := map[string]interface{}{
-		"env": config.Env(),
-	}
+// getUIConfig returns the settings that are passed to the browser. The type of
+// this is declared in js/config.ts.
+func getUIConfig() map[string]interface{} {
+	latitude, longitude := config.Coordinates()
 
-	json, err := json.Marshal(config)
-	if err != nil {
-		logger.Warning("Failed to encode configuration: %s", err)
-		return ""
+	return map[string]interface{}{
+		"env":       config.Env(),
+		"latitude":  latitude,
+		"longitude": longitude,
+		"stations":  config.Stations(),
 	}
-
-	return fmt.Sprintf("window.config=%s", json)
 }
 
 //go:embed all:assets
@@ -96,29 +95,29 @@ func (s *Server) addStaticHandler() {
 	if config.Env() == "release" {
 		manifest, err := staticServer.ReadFile("assets/.vite/manifest.json")
 		if err != nil {
-			logger.Fatalf("failed to read manifest file: %v", err)
-			return
+			slog.Error("failed to read manifest file", "error", err)
+			os.Exit(1)
 		}
 
 		scriptTags = manifestToScriptTags(manifest)
 	}
 
 	// Serve the UI template
-	tmpl, _ := template.New("index.tmpl").Parse(s.getUITemplate(scriptTags))
+	tmpl := template.Must(template.New("index.tmpl").Parse(getUITemplate(scriptTags)))
 	s.router.SetHTMLTemplate(tmpl)
-
-	// Serve the static assets
-	s.router.GET("/assets/*path", gin.WrapH(gzipped.FileServer(gzipped.FS(staticServer))))
 
 	// Add cache control headers that allow files under the assets path to be
 	// cached forever (we use hashed filenames for assets, so they can be cached
-	// indefinitely)
+	// indefinitely). This must come before the route, or it won't apply to it.
 	s.router.Use(func(c *gin.Context) {
 		if strings.HasPrefix(c.Request.URL.Path, "/assets/") {
 			c.Writer.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 		c.Next()
 	})
+
+	// Serve the static assets
+	s.router.GET("/assets/*path", gin.WrapH(gzipped.FileServer(gzipped.FS(staticServer))))
 }
 
 // See https://vitejs.dev/guide/backend-integration.html – comments from that
@@ -128,7 +127,8 @@ func manifestToScriptTags(data []byte) string {
 	manifest := make(viteManifest)
 	err := json.Unmarshal(data, &manifest)
 	if err != nil {
-		logger.Fatalf("failed to parse manifest JSON: %v", err)
+		slog.Error("failed to parse manifest JSON", "error", err)
+		os.Exit(1)
 	}
 
 	// Extract our entry point

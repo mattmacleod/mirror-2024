@@ -1,13 +1,11 @@
 module github.com/mattmacleod/mirror-2024
 
-go 1.21.5
+go 1.25.0
 
 require (
 	github.com/gin-contrib/gzip v1.0.1
-	github.com/gin-contrib/pprof v1.5.1
 	github.com/gin-gonic/gin v1.10.0
 	github.com/lpar/gzipped/v2 v2.1.0
-	github.com/op/go-logging v0.0.0-20160315200505-970db520ece7
 	github.com/spf13/cobra v1.8.1
 	github.com/spf13/viper v1.19.0
 )

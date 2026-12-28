@@ -3,20 +3,19 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/mattmacleod/mirror-2024/config"
 	"github.com/mattmacleod/mirror-2024/server/api"
-
-	logging "github.com/op/go-logging"
 )
-
-var logger = logging.MustGetLogger("server")
 
 // A Server is a wrapper around the main HTTP server
 type Server struct {
@@ -33,8 +32,8 @@ func NewServer() *Server {
 }
 
 // Start launches the HTTP server. This method will not return until the server
-// is shutdown.
-func (s *Server) Start() {
+// is shutdown, or fails to start.
+func (s *Server) Start() error {
 	// First setup the static handlers. This order is required, otherwise Gin
 	// complains about thread safety.
 	s.addStaticHandler()
@@ -44,7 +43,7 @@ func (s *Server) Start() {
 	s.router.Use(gin.Recovery())
 
 	addr := fmt.Sprintf(":%v", s.port)
-	logger.Infof("starting UI server on %v", addr)
+	slog.Info("starting UI server", "address", addr)
 
 	// Add additional middleware and handlers
 	s.addCORSHandler()
@@ -57,7 +56,7 @@ func (s *Server) Start() {
 		s.router,
 	)
 
-	s.listenAndServe(addr)
+	return s.listenAndServe(addr)
 }
 
 // Add CORS header handling
@@ -104,24 +103,24 @@ func (s *Server) add404Handler() {
 }
 
 // Start a HTTP listener and handle requests. Blocks until the server is stopped.
-func (s *Server) listenAndServe(listenSpec string) {
+func (s *Server) listenAndServe(listenSpec string) error {
+	quit, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	srv := &http.Server{Addr: listenSpec, Handler: s.router}
+	failed := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Criticalf("server error: %s", err)
-		}
+		failed <- srv.ListenAndServe()
 	}()
 
-	logger.Info("waiting for connections")
-
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt)
-	sig := <-quit
-	logger.Infof("shutting down: %+v", sig)
-
-	if err := srv.Shutdown(context.Background()); err != nil {
-		logger.Criticalf("server error: %s", err)
+	select {
+	case err := <-failed:
+		return err
+	case <-quit.Done():
+		slog.Info("shutting down")
 	}
 
-	logger.Infof("server gracefully stopped")
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return srv.Shutdown(ctx)
 }
