@@ -1,5 +1,5 @@
 import { IconType } from 'react-icons';
-import { WiCloud, WiDayCloudy, WiDayFog, WiDayRain, WiDayShowers, WiDaySnow, WiDaySprinkle, WiDaySunny, WiDayThunderstorm, WiNa, WiNightAltCloudy, WiNightClear, WiNightFog, WiNightRain, WiNightShowers, WiNightSnow, WiNightSprinkle, WiNightThunderstorm } from 'react-icons/wi';
+import { WiCloud, WiDayCloudy, WiDayFog, WiDayRain, WiDayShowers, WiDaySleet, WiDaySnow, WiDaySprinkle, WiDaySunny, WiDayThunderstorm, WiNa, WiNightAltCloudy, WiNightClear, WiNightFog, WiNightRain, WiNightShowers, WiNightSleet, WiNightSnow, WiNightSprinkle, WiNightThunderstorm } from 'react-icons/wi';
 
 enum WeatherType {
   CLEAR,
@@ -73,7 +73,7 @@ export const weatherCodeToDescription = (code: number): string => {
     case WeatherType.PARTLY_CLOUDY:
       return 'Partly Cloudy';
     case WeatherType.CLOUDY:
-      return 'CLOUDY';
+      return 'Cloudy';
     case WeatherType.FOGGY:
       return 'Foggy';
     case WeatherType.DRIZZLE:
@@ -114,6 +114,8 @@ export const weatherCodeToIcon = (code: number, isDay: boolean): IconType => {
       return isDay ? WiDaySprinkle : WiNightSprinkle;
     case WeatherType.RAIN:
       return isDay ? WiDayRain : WiNightRain;
+    case WeatherType.FREEZING_RAIN:
+      return isDay ? WiDaySleet : WiNightSleet;
     case WeatherType.SNOW:
     case WeatherType.SNOW_SHOWERS:
       return isDay ? WiDaySnow : WiNightSnow;

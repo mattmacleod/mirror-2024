@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
-import Dayjs from 'dayjs';
+import { useCurrentTime } from '../../useCurrentTime';
 
 const UPDATE_INTERVAL = 1000;
 
 const Clock = () => {
-  const currentTime = useCurrentTime();
+  const currentTime = useCurrentTime(UPDATE_INTERVAL);
 
   return (
     <div className='p-16'>
@@ -19,20 +18,6 @@ const Clock = () => {
       </div>
     </div>
   );
-};
-
-const useCurrentTime = () => {
-  const [currentTime, setCurrentTime] = useState(() => Dayjs());
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(Dayjs());
-    }, UPDATE_INTERVAL);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  return currentTime;
 };
 
 export default Clock;

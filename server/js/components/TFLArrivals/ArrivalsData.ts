@@ -1,8 +1,11 @@
 import Dayjs from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { usePolling } from '../../usePolling';
 
 const BASE_URL = "https://api.tfl.gov.uk"
 const REFRESH_INTERVAL = 1000 * 60 * 1; // 1 minute
+
+export type Direction = 'inbound' | 'outbound';
 
 export interface ArrivalData {
   id: string;
@@ -10,15 +13,10 @@ export interface ArrivalData {
   expectedArrival: Dayjs.Dayjs;
 }
 
-export interface DisruptionData {
-  description: string;
-}
-
-// The API type from the TFL API
-interface TFLArrivalPrediction {
+// The API types from the TFL API
+export interface TFLArrivalPrediction {
   id: string;
-  stationName: string;
-  direction: 'inbound' | 'outbound';
+  direction: Direction;
   destinationName: string;
   expectedArrival: string;
 };
@@ -27,102 +25,41 @@ interface TFLDisruptionReport {
   description: string;
 }
 
-const fetchArrivals = async (stationCode: string): Promise<TFLArrivalPrediction[] | null> => {
-  const url = `${BASE_URL}/StopPoint/${stationCode}/Arrivals`;
-
-  try {
-    const response = await fetch(url);
-    return await response.json();
-  } catch (error) {
-    console.error('Failed to fetch arrivals data', error);
-    return null;
-  }
+// Errors from the API are also JSON, so the status has to be checked
+export const fetchJSON = async <T>(path: string): Promise<T> => {
+  const response = await fetch(`${BASE_URL}${path}`);
+  if (!response.ok) throw new Error(`Unexpected status ${response.status} from ${path}`);
+  return await response.json();
 };
 
-const fetchDisruptions = async (line: string): Promise<TFLDisruptionReport[] | null> => {
-  const url = `${BASE_URL}/Line/${line}/Disruption`;
+export const processArrivals = (predictions: TFLArrivalPrediction[], direction?: Direction): ArrivalData[] =>
+  predictions
+    .filter((prediction) => !direction || prediction.direction === direction)
+    .map((prediction) => ({
+      id: prediction.id,
+      destination: prediction.destinationName,
+      expectedArrival: Dayjs(prediction.expectedArrival),
+    }))
+    .sort((a, b) => a.expectedArrival.diff(b.expectedArrival));
 
-  try {
-    const response = await fetch(url);
-    return await response.json();
-  } catch (error) {
-    console.error('Failed to fetch disruptions data', error);
-    return null;
-  }
+// Leave out anything less than one minute away
+export const upcomingArrivals = (arrivals: ArrivalData[], now: Dayjs.Dayjs, maxCount: number) =>
+  arrivals
+    .filter((arrival) => arrival.expectedArrival.diff(now, 'minutes') >= 1)
+    .slice(0, maxCount);
+
+export const useArrivals = (stationCode: string, direction?: Direction) => {
+  const fetchData = useCallback(
+    async () => processArrivals(await fetchJSON(`/StopPoint/${stationCode}/Arrivals`), direction),
+    [stationCode, direction]
+  );
+  return usePolling(fetchData, REFRESH_INTERVAL);
 };
-
-export const getArrivals = async (stationCode: string, direction?: 'inbound' | 'outbound'): Promise<ArrivalData[] | null> => {
-  let data = await fetchArrivals(stationCode);
-  if (!data) return null;
-
-  if (direction) {
-    data = data.filter((d) => d.direction === direction);
-  }
-
-  return data.map((arrival: any) => {
-    return {
-      id: arrival.id,
-      destination: arrival.destinationName,
-      expectedArrival: Dayjs(arrival.expectedArrival)
-    }
-  }).sort((a: ArrivalData, b: ArrivalData) => {
-    return a.expectedArrival.isBefore(b.expectedArrival) ? -1 : 1;
-  });
-};
-
-export const getDisruptions = async (line: string): Promise<DisruptionData[] | null> => {
-  const data = await fetchDisruptions(line);
-  if (!data) return null;
-
-  return data.map((disruption: any) => {
-    return {
-      description: disruption.description
-    }
-  });
-}
-
-export const useArrivals = (stationCode: string, direction?: 'inbound' | 'outbound') => {
-  const [arrivals, setArrivals] = useState<ArrivalData[] | null>(null);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const data = await getArrivals(stationCode, direction);
-      setArrivals(data);
-    };
-
-    fetchData();
-
-    const interval = setInterval(() => {
-      fetchData();
-    }, REFRESH_INTERVAL);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [stationCode, direction]);
-
-  return arrivals;
-}
 
 export const useDisruptions = (line: string) => {
-  const [disruptions, setDisruptions] = useState<TFLDisruptionReport[] | null>(null);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const data = await fetchDisruptions(line);
-      setDisruptions(data);
-    };
-
-    fetchData();
-
-    const interval = setInterval(() => {
-      fetchData();
-    }, REFRESH_INTERVAL);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [line]);
-
-  return disruptions;
-}
+  const fetchData = useCallback(
+    () => fetchJSON<TFLDisruptionReport[]>(`/Line/${line}/Disruption`),
+    [line]
+  );
+  return usePolling(fetchData, REFRESH_INTERVAL);
+};

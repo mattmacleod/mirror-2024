@@ -7,7 +7,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@swc-jotai/react-refresh": "^0.2.0",
+    "@openmeteo/sdk": "^1.11.4",
     "dayjs": "^1.11.13",
     "openmeteo": "^1.1.4",
     "react": "^18.3.1",
@@ -18,18 +18,18 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^3.7.1",
-    "autoprefixer": "^10.4.20",
     "postcss": "^8.4.41",
-    "postcss-preset-env": "^10.1.1",
     "tailwindcss": "^3.4.7",
-    "ts-node": "^10.9.2",
     "typescript": "^5.5.4",
     "vite": "^5.4.2",
     "vite-plugin-compression2": "^1.1.1",
-    "vite-tsconfig-paths": "^4.3.2"
+    "vite-tsconfig-paths": "^4.3.2",
+    "vitest": "^3.2.4"
   },
   "scripts": {
     "dist": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "TZ=Europe/London vitest run"
   }
 }

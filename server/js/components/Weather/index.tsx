@@ -1,9 +1,13 @@
 import Dayjs from 'dayjs';
+import { useCurrentTime } from '../../useCurrentTime';
 import { weatherCodeToDescription, weatherCodeToIcon } from './WeatherCodes';
 import { useWeatherData, WeatherData } from './WeatherData';
 
-const Weather = () => {
-  const data = useWeatherData();
+const Weather = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
+  const data = useWeatherData(latitude, longitude);
+
+  // Move on to the next hour on time, instead of waiting for new data
+  useCurrentTime(1000 * 60);
 
   return (
     <div className='p-16'>

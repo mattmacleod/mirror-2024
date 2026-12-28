@@ -1,7 +1,8 @@
 import { WeatherApiResponse } from '@openmeteo/sdk/weather-api-response';
 import { fetchWeatherApi } from 'openmeteo';
-import { useEffect, useState } from 'react';
 import Dayjs from 'dayjs';
+import { useCallback } from 'react';
+import { usePolling } from '../../usePolling';
 
 // Data structure for the weather data we want to use
 export interface WeatherData {
@@ -27,14 +28,13 @@ export interface WeatherData {
 // Base API URL for the OpenMeteo API
 const API_URL = 'https://api.open-meteo.com/v1/forecast';
 
-// const REFRESH_INTERVAL = 1000 * 60 * 5; // 5 minutes
-const REFRESH_INTERVAL = 1000 * 60 * 1; // 1 minute
+const REFRESH_INTERVAL = 1000 * 60 * 10; // 10 minutes
 
 // Fetch weather data from the OpenMeteo API
-const doFetch = async () => {
+const doFetch = async (latitude: number, longitude: number) => {
   const params = {
-    "latitude": 51.5508,
-    "longitude": 0.0237,
+    "latitude": latitude,
+    "longitude": longitude,
     "current": ["temperature_2m", "is_day", "weather_code"],
     "hourly": ["temperature_2m", "precipitation_probability", "weather_code"],
     "daily": ["weather_code", "temperature_2m_max", "temperature_2m_min"],
@@ -42,31 +42,21 @@ const doFetch = async () => {
     "forecast_days": 4
   };
 
-  try {
-    return (await fetchWeatherApi(API_URL, params))[0];
-  } catch (error) {
-    console.error('Failed to fetch weather data', error);
-    return null;
-  }
+  return processWeatherData((await fetchWeatherApi(API_URL, params))[0]);
 };
 
 // Process the weather data into our own data structure
-const processWeatherData = (response: WeatherApiResponse): WeatherData => {
+export const processWeatherData = (response: WeatherApiResponse): WeatherData => {
   const currentResponse = response.current()!;
   const hourlyResponse = response.hourly()!;
   const dailyResponse = response.daily()!;
 
-  const utcOffsetSeconds = response.utcOffsetSeconds();
-
-  const range = (start: number, stop: number, step: number) =>
-    Array.from({ length: (stop - start) / step }, (_, i) => start + i * step);
-
-  const hourlyTimes = range(Number(hourlyResponse.time()), Number(hourlyResponse.timeEnd()), hourlyResponse.interval()).map(
-    (t) => Dayjs((t + utcOffsetSeconds) * 1000)
-  );
-  const dailyTimes = range(Number(dailyResponse.time()), Number(dailyResponse.timeEnd()), dailyResponse.interval()).map(
-    (t) => Dayjs((t + utcOffsetSeconds) * 1000)
-  );
+  // Days are not always 24 hours long, so count calendar days instead of adding
+  // the interval. The first is midnight today.
+  const firstHour = Dayjs(Number(hourlyResponse.time()) * 1000);
+  const firstDay = Dayjs(Number(dailyResponse.time()) * 1000);
+  const hourlyTimes = Array.from(hourlyResponse.variables(0)!.valuesArray()!, (_, i) => firstHour.add(i, 'hour'));
+  const dailyTimes = Array.from(dailyResponse.variables(0)!.valuesArray()!, (_, i) => firstDay.add(i, 'day'));
 
   const hourly = hourlyTimes.map((time, i) => ({
     time,
@@ -92,22 +82,7 @@ const processWeatherData = (response: WeatherApiResponse): WeatherData => {
 };
 
 // React hook to fetch and process the data periodically
-export const useWeatherData = () => {
-  const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const responses = await doFetch();
-      if (responses) {
-        setWeatherData(processWeatherData(responses));
-      }
-    };
-
-    fetchData();
-    const interval = setInterval(fetchData, REFRESH_INTERVAL);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  return weatherData;
+export const useWeatherData = (latitude: number, longitude: number) => {
+  const fetchData = useCallback(() => doFetch(latitude, longitude), [latitude, longitude]);
+  return usePolling(fetchData, REFRESH_INTERVAL).data;
 };
