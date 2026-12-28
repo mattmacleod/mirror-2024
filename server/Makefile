@@ -28,8 +28,9 @@ debug_frontend:
 	yarn dev
 
 .PHONY: deps
-deps: assets
-	go get
+deps:
+	go mod download
+	yarn install --frozen-lockfile
 	go install honnef.co/go/tools/cmd/staticcheck@v0.6.1
 
 .PHONY: update
@@ -39,12 +40,12 @@ update:
 .PHONY: test
 test:
 	go test -race -timeout 30s -coverprofile=coverage.out -v ./...
-	# yarn test --run
+	yarn test
 
 .PHONY: lint
 lint:
 	staticcheck -f stylish ./...
-	# yarn lint
+	yarn typecheck
 
 .PHONY: coverage
 coverage: test
@@ -52,5 +53,4 @@ coverage: test
 
 .PHONY: assets
 assets:
-	yarn install
 	yarn dist

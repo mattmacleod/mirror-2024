@@ -4,7 +4,7 @@
 	"service": "app",
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"postCreateCommand": {
-		"installDependencies": "make deps",
+		"installDependencies": "make deps assets",
 		"fixVolumePermissions": "sudo chown -R $(whoami): ~/.claude /commandhistory"
 	},
 	"features": {

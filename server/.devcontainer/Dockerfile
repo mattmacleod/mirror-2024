@@ -7,9 +7,6 @@ ENV PATH="/usr/local/go/bin:${PATH}"
 # Install dev dependencies
 #RUN apt update && apt install -y <packages>
 
-# Install pnpm package manager
-RUN wget -qO- https://get.pnpm.io/install.sh | ENV="$HOME/.bashrc" SHELL="$(which bash)" bash -
-
 # Mark this folder as safe (we are running as root because of hardware access)
 RUN git config --global --add safe.directory /workspaces
 

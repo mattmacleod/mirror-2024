@@ -1,11 +1,11 @@
 FROM balenalib/raspberrypi3-64-debian:bookworm-build AS builder
 
 # Install the Go toolchain
-COPY --from=golang:1.22 /usr/local/go/ /usr/local/go/
+COPY --from=golang:1.25 /usr/local/go/ /usr/local/go/
 ENV PATH="/usr/local/go/bin:/root/go/bin:${PATH}"
 
 # Install the APT repos for nodejs and Yarn, and install
-RUN curl -sL https://deb.nodesource.com/setup_20.x | bash -
+RUN curl -sL https://deb.nodesource.com/setup_24.x | bash -
 RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add -
 RUN echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
 RUN install_packages \
@@ -18,10 +18,8 @@ COPY . /go/src/github.com/mattmacleod/mirror-2024
 RUN rm -rf .git
 
 RUN make deps
-RUN make assets
-RUN make lint
-RUN make test
-RUN make dist
+# Use one command, so that Make only builds the assets once
+RUN make assets lint test dist
 
 # Build the runner image
 FROM balenalib/raspberrypi3-64-debian:bookworm-run
