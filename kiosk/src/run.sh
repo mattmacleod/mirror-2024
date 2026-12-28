@@ -35,7 +35,7 @@ chromium \
     --dbus-stub \
     --enable-logging=stderr \
     --password-store=basic \
-    --ignore-gpu-blacklist \
+    --ignore-gpu-blocklist \
     --class=ui \
     --profile-directory=Default \
     --ozone-platform=wayland \

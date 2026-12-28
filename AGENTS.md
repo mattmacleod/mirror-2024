@@ -40,7 +40,8 @@ Deploy from the repo root with `balena deploy -m personal4/magic-mirror`. This u
 - `ENV=release` serves the embedded assets. Any other value loads the UI from the Vite dev server on port 5173. The code default is `debug`; `scripts/run.sh` sets `release`.
 - In Gin, middleware only applies to routes registered after it. Order matters in `Server.Start`.
 - Tailwind is configured through `css.postcss` in `vite.config.ts`, so `postcss.config.js` is not used.
-- The Pi 3 GPU only supports OpenGL ES 2.0, and newer Chromium versions need extra flags for it. Test Chromium upgrades on a device.
+- Chromium is pinned to 145 in `kiosk/Dockerfile`, installed from snapshot.debian.org. The Pi 3 GPU only supports OpenGL ES 2.0, and from 146 Chromium needs ES 3.0 and falls back to software rendering. `--use-cmd-decoder=validating` does not help; Chromium ignores it.
+- `server/.dockerignore` only applies when the Balena CLI is run with `-m`.
 - The UI is viewed through a mirror from a distance with no input device: black background, white content, no interaction.
 
 Planned work is in `TODO.md`.

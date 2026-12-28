@@ -1,0 +1,11 @@
+# Local build output and dependencies. The image installs and builds its own.
+node_modules
+build
+dist
+server/assets
+coverage.out
+tmp
+.swc
+.devcontainer
+.DS_Store
+**/.DS_Store

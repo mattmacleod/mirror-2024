@@ -4,13 +4,14 @@ In suggested order. Items marked (verified) were reproduced or checked against t
 
 ## 1. Make it build again
 
-- [ ] **Bring over the kiosk fixes from `../mirror-2024-balena`.** That copy has uncommitted changes to `kiosk/Dockerfile` and `kiosk/src/run.sh`: a newer Chromium, plus `--use-cmd-decoder=validating` for the Pi 3 GPU. Confirm they worked on a device.
-- [ ] **Fix the Chromium pin.** Version 130 is no longer in Debian's bookworm repos, and neither is the 149 pinned in the other copy (verified). Debian drops old versions, so any exact pin will break again. Either leave it unpinned and test each build, or keep a known-good built image.
-- [ ] **Add a `.dockerignore`** covering `node_modules`, `build`, `dist` and `server/assets`. `COPY .` currently copies local build output into the image. Check that the Balena CLI picks it up (`--multi-dockerignore` for per-service files).
+- [x] **Get a working Chromium image.** Pinned to 145 from Debian's snapshot archive, so the pin will not disappear.
+- [x] **Add `server/.dockerignore`.**
+- [ ] **Test the kiosk on a real Pi 3.** GPU rendering was only checked locally, with Mesa limited to OpenGL ES 2.0. A few `eglCreateContext` errors in the kiosk logs are normal; `Exiting GPU process due to errors during initialization` means it has fallen back to software.
+- [ ] **Commit the environment sensor work in `../mirror-2024-balena`**, or confirm `mirror-2026` replaces it. Its kiosk changes are not needed: that Chromium version loses GPU rendering, and the decoder flag has no effect.
 
 ## 2. Fix visible bugs
 
-- [ ] **Overground disruptions.** TfL no longer recognises `london-overground` and returns a 404 (verified). The error object is treated as data, so the mirror shows "There are undefined disruptions on this line". Use `suffragette` for Wanstead Park in `App/index.tsx`.
+- [ ] **Overground disruptions.** TfL no longer recognises `london-overground` and returns a 404 (verified). The error object is treated as data, so the mirror always shows "There are disruptions on this line". Use `suffragette` for Wanstead Park in `App/index.tsx`.
 - [ ] **Check `response.ok` in `ArrivalsData.ts`**, so API errors are handled as failures.
 - [ ] **Keep the last good arrivals when a refresh fails.** One failed request currently blanks the list for a minute. Show an "updated at" note when data is old.
 - [ ] **Summer time.** `WeatherData.ts` adds the UTC offset and then formats in the browser's timezone. In BST the hourly forecast is an hour out if the browser is on London time; if it is on UTC, the clock and trains are an hour out instead. Set `TZ=Europe/London` for the kiosk (with `tzdata` installed) and remove the manual offset.
