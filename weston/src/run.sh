@@ -16,6 +16,15 @@ trap "trap - SIGTERM && pkill -e -TERM -ns 1" SIGINT SIGTERM EXIT
 # careful.
 perl -e 'require "sys/ioctl.ph"; open (my $fh, "<", "/dev/tty2") or die("failed"); ioctl($fh, 0x4B3A, 0x00)'
 
+# Apply the screen rotation, if this mirror doesn't use the one in weston.ini
+if [[ -n "${SCREEN_ROTATION:-}" ]]; then
+  if [[ "$SCREEN_ROTATION" =~ ^(normal|rotate-90|rotate-180|rotate-270)$ ]]; then
+    sed -i "s/^transform=.*/transform=$SCREEN_ROTATION/" /root/weston.ini
+  else
+    echo "Ignoring invalid SCREEN_ROTATION: $SCREEN_ROTATION"
+  fi
+fi
+
 # Start Weston in the background
 weston --tty=2 --config=/root/weston.ini &
 

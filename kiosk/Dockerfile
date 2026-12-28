@@ -16,20 +16,15 @@ RUN echo "deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive
   && install_packages \
       "chromium=${CHROMIUM_VERSION}" \
       "chromium-common=${CHROMIUM_VERSION}" \
-      libegl1
+      libegl1 \
+      tzdata
 
 ENV XDG_RUNTIME_DIR=/run/shm/wayland
 
-# # Install the i3 configuration file and the Chromium launcher.
-# COPY src/i3.config /etc/i3/config
-# COPY src/chromium.launcher /root
+# The UI shows times in the browser's timezone
+ENV TZ=Europe/London
 
-# # Install a policy for Chromium. This will let us limit the capabilities of the
-# # browser.
-# RUN mkdir -p /etc/chromium/policies/managed
-# COPY src/chrome-policy.json /etc/chromium/policies/managed
-
-# Copy the runner script into the container.
+# Copy the runner script into the container.
 COPY src/run.sh /bin
 
 # Run the runner script.

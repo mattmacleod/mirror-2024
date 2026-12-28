@@ -34,6 +34,7 @@ if tailscale up \
   --reset \
   --timeout 60s \
   --accept-routes \
+  --hostname "${TAILSCALE_HOSTNAME}" \
   --authkey "${TAILSCALE_KEY}" \
 ; then
   echo "Tailscale has started"
