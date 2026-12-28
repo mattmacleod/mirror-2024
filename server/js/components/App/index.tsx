@@ -1,8 +1,10 @@
 import config from '../../config';
+import Calendar from '../Calendar';
 import Clock from '../Clock';
 import ErrorBoundary from '../ErrorBoundary';
 import TFLArrivals from '../TFLArrivals';
 import Weather from '../Weather';
+import WestHam from '../WestHam';
 
 const App = () => {
   return (
@@ -19,12 +21,22 @@ const App = () => {
           </ErrorBoundary>
         </div>
       </div>
-      <div className='fixed bottom-0 w-full flex'>
-        {config.stations.map((station, i) => (
-          <ErrorBoundary key={i}>
-            <TFLArrivals {...station} />
+      <div className='fixed bottom-0 w-full'>
+        {config.calendarEnabled ? (
+          <ErrorBoundary>
+            <Calendar />
           </ErrorBoundary>
-        ))}
+        ) : null}
+        <ErrorBoundary>
+          <WestHam />
+        </ErrorBoundary>
+        <div className='flex'>
+          {config.stations.map((station, i) => (
+            <ErrorBoundary key={i}>
+              <TFLArrivals {...station} />
+            </ErrorBoundary>
+          ))}
+        </div>
       </div>
     </div>
   );

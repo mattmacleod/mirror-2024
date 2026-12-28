@@ -65,10 +65,11 @@ func getUIConfig() map[string]interface{} {
 	latitude, longitude := config.Coordinates()
 
 	return map[string]interface{}{
-		"env":       config.Env(),
-		"latitude":  latitude,
-		"longitude": longitude,
-		"stations":  config.Stations(),
+		"env":             config.Env(),
+		"calendarEnabled": config.CalendarURL() != "",
+		"latitude":        latitude,
+		"longitude":       longitude,
+		"stations":        config.Stations(),
 	}
 }
 

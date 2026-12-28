@@ -15,12 +15,13 @@ Inside `server/`:
 
 - `cmd/`, `config/`: Cobra entry point, and Viper config read from environment variables.
 - `server/ui.go`: HTML template, embedded assets, and Vite manifest handling.
-- `server/api/`: only a health check at `/api/v1/health`.
+- `server/api/`: JSON endpoints under `/api/v1`: `health`, `calendar` (only if enabled) and `west-ham`.
+- `server/calendar/`, `server/westham/`: the data behind those endpoints. Both use `server/feed/`, which caches a remote file and keeps the last good copy.
 - `js/`: the React UI, with one directory per widget in `js/components/`.
 
 ## How data flows
 
-The browser calls TfL and Open-Meteo directly; the Go server is not involved. Each widget has a data file (`ArrivalsData.ts`, `WeatherData.ts`) with a fetch function and a hook built on `js/usePolling.ts`, which keeps the last good data when a refresh fails. Fetch functions must throw on errors.
+The browser calls TfL and Open-Meteo directly. The calendar and West Ham fixtures go through the Go server, because iCloud and ESPN do not reliably send CORS headers. Each widget has a data file (`ArrivalsData.ts`, `WeatherData.ts`) with a fetch function and a hook built on `js/usePolling.ts`, which keeps the last good data when a refresh fails. Fetch functions must throw on errors.
 
 The server puts settings in `window.config`. They are built by `getUIConfig` in `server/ui.go` and typed in `js/config.ts`.
 
@@ -29,7 +30,10 @@ The server puts settings in `window.config`. They are built by `getUIConfig` in 
 Set these as Balena device variables. The defaults for `server` are in `config/config.go`, and are logged at startup.
 
 - `server`: `STATIONS` (JSON, in the same format as the default), `LATITUDE` and `LONGITUDE`. Invalid values are logged and the defaults used.
+- `server`: `CALENDAR_URL`, a published iCalendar feed (`webcal://` or `https://`). The calendar is hidden if this is unset. Anyone with the URL can read the calendar, so do not commit or log it.
 - `weston`: `SCREEN_ROTATION` (`normal`, `rotate-90`, `rotate-180` or `rotate-270`).
+
+The West Ham notice is always on. It only appears in the week before a home match, and is larger on the day.
 
 ## Commands
 

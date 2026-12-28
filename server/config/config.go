@@ -131,3 +131,12 @@ func Coordinates() (latitude, longitude float64) {
 	}
 	return latitude, longitude
 }
+
+// CalendarURL returns the URL of a published iCalendar feed to show on the
+// mirror. The calendar is disabled if this is empty.
+//
+// Anyone with the URL can read the calendar, so it is deliberately not in
+// defaultConfig, because everything there is logged at startup.
+func CalendarURL() string {
+	return strings.TrimSpace(viper.GetString("CALENDAR_URL"))
+}

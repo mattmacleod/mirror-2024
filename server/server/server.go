@@ -15,6 +15,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/mattmacleod/mirror-2024/config"
 	"github.com/mattmacleod/mirror-2024/server/api"
+	"github.com/mattmacleod/mirror-2024/server/calendar"
+	"github.com/mattmacleod/mirror-2024/server/westham"
 )
 
 // A Server is a wrapper around the main HTTP server
@@ -51,9 +53,21 @@ func (s *Server) Start() error {
 	s.addUIHandler()
 	s.add404Handler()
 
+	// The calendar is only shown on mirrors that have a URL configured
+	var cal *calendar.Calendar
+	if config.CalendarURL() != "" {
+		var err error
+		if cal, err = calendar.New(config.CalendarURL()); err != nil {
+			return err
+		}
+		slog.Info("calendar is enabled")
+	}
+
 	// Add API routes
 	api.AddRoutes(
 		s.router,
+		cal,
+		westham.New(),
 	)
 
 	return s.listenAndServe(addr)

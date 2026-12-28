@@ -2,6 +2,7 @@
 // and config/config.go for how to change them for each mirror.
 interface Config {
   env: string;
+  calendarEnabled: boolean;
   latitude: number;
   longitude: number;
   stations: {

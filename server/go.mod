@@ -8,6 +8,7 @@ require (
 	github.com/lpar/gzipped/v2 v2.1.0
 	github.com/spf13/cobra v1.8.1
 	github.com/spf13/viper v1.19.0
+	github.com/teambition/rrule-go v1.8.2
 )
 
 require (
