@@ -15,7 +15,10 @@ RUN install_packages \
 # Build the app
 WORKDIR /go/src/github.com/mattmacleod/mirror-2024
 COPY . /go/src/github.com/mattmacleod/mirror-2024
-RUN rm -rf .git
+
+# Remove anything built on the host. .dockerignore should exclude these, but it
+# only applies if the Balena CLI is run with -m, and copied node_modules break.
+RUN rm -rf .git node_modules server/assets
 
 RUN make deps
 # Use one command, so that Make only builds the assets once
